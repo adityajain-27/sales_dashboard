@@ -1,0 +1,727 @@
+/* ==========================================================================
+   PulseBoard — Daily Ledger
+   Palette: indigo #5B3FE0 · coral #FF6B4A · emerald #1FAE7A · sky #3AA0FF
+   ========================================================================== */
+
+:root {
+    --ink: #14171F;
+    --ink-soft: #4A5160;
+    --ink-mute: #9AA1AE;
+
+    --paper: #F7F7FB;
+    --surface: #FFFFFF;
+    --line: rgba(20, 23, 31, 0.08);
+
+    --indigo: #5B3FE0;
+    --coral: #FF6B4A;
+    --emerald: #1FAE7A;
+    --sky: #3AA0FF;
+    --amber: #F5C34C;
+
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 9px;
+
+    --shadow-sm: 0 1px 2px rgba(20, 23, 31, 0.04),
+                 0 4px 14px rgba(20, 23, 31, 0.05);
+    --shadow-md: 0 2px 4px rgba(20, 23, 31, 0.04),
+                 0 14px 40px rgba(20, 23, 31, 0.09);
+
+    --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+h1, h2, h3 {
+    margin: 0;
+    letter-spacing: -0.015em;
+}
+
+/* --------------------------------------------------------------------------
+   Ambient background orbs
+   -------------------------------------------------------------------------- */
+
+.bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.42;
+    pointer-events: none;
+    z-index: 0;
+    animation: orb-drift 22s ease-in-out infinite alternate;
+}
+
+.orb-1 {
+    width: 460px;
+    height: 460px;
+    top: -160px;
+    left: -120px;
+    background: var(--indigo);
+}
+
+.orb-2 {
+    width: 380px;
+    height: 380px;
+    top: 22%;
+    right: -140px;
+    background: var(--coral);
+    animation-delay: -7s;
+}
+
+.orb-3 {
+    width: 420px;
+    height: 420px;
+    bottom: -180px;
+    left: 32%;
+    background: var(--sky);
+    animation-delay: -14s;
+}
+
+@keyframes orb-drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(40px, -30px, 0) scale(1.12); }
+}
+
+/* --------------------------------------------------------------------------
+   Nav
+   -------------------------------------------------------------------------- */
+
+nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 20px;
+    padding: 16px 32px;
+    background: rgba(247, 247, 251, 0.72);
+    backdrop-filter: blur(16px) saturate(180%);
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.brand-text strong {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.brand-text span {
+    font-size: 11.5px;
+    color: var(--ink-mute);
+    font-weight: 500;
+}
+
+.nav-controls {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+#date_btn {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+#date_btn::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: var(--indigo);
+    vertical-align: 1px;
+}
+
+#date_btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(91, 63, 224, 0.35);
+    box-shadow: 0 6px 18px rgba(91, 63, 224, 0.16);
+}
+
+#date_btn:active {
+    transform: translateY(0);
+}
+
+/* The native picker sits under the button and is opened via showPicker().
+   Kept at full button size (rather than 1x1px) so the browser anchors and
+   renders its native calendar popup correctly. */
+#date_picker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    border: 0;
+    padding: 0;
+    pointer-events: none;
+    color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   Status bar
+   -------------------------------------------------------------------------- */
+
+.status-bar {
+    position: relative;
+    z-index: 1;
+    margin: 16px 32px 0;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--indigo);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+}
+
+.status-bar.error {
+    color: #B3341B;
+    border-left-color: var(--coral);
+    background: #FFF6F3;
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+
+main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 26px 32px 56px;
+}
+
+/* Shared panel look for every card-ish surface. */
+#employee,
+#topProducts,
+.panel {
+    padding: 22px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.25s ease;
+}
+
+#employee:hover,
+#topProducts:hover,
+.panel:hover {
+    box-shadow: var(--shadow-md);
+}
+
+#employee h3,
+#topProducts h3,
+.panel h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.panel-sub {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-mute);
+}
+
+/* --------------------------------------------------------------------------
+   KPI cards
+   -------------------------------------------------------------------------- */
+
+#kpiCards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    perspective: 1000px;
+}
+
+.kpi-card {
+    --accent: var(--indigo);
+    position: relative;
+    overflow: hidden;
+    padding: 20px 22px 22px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+    cursor: default;
+    transform-style: preserve-3d;
+    /* JS writes inline transform on hover, so only ease the properties it uses. */
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+                box-shadow 0.25s ease;
+    animation: card-rise 0.6s var(--delay, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--accent);
+}
+
+.kpi-card::after {
+    content: '';
+    position: absolute;
+    right: -50px;
+    top: -50px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.07;
+}
+
+.kpi-card:hover {
+    box-shadow: 0 18px 44px rgba(20, 23, 31, 0.13);
+}
+
+.kpi-featured { --accent: var(--indigo); }
+.kpi-emerald  { --accent: var(--emerald); }
+.kpi-sky      { --accent: var(--sky); }
+.kpi-coral    { --accent: var(--coral); }
+
+.kpi-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-mute);
+}
+
+.kpi-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.kpi-featured .kpi-dot {
+    animation: pulse 1.9s ease-in-out infinite;
+}
+
+.kpi-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 14px;
+}
+
+.kpi-count {
+    font-family: var(--font-mono);
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-figure small {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-mute);
+}
+
+.kpi-sub {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+}
+
+.kpi-rev {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes card-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1);   opacity: 1; }
+    50%      { transform: scale(1.5); opacity: 0.55; }
+}
+
+/* --------------------------------------------------------------------------
+   Middle row — leaderboard + top products
+   -------------------------------------------------------------------------- */
+
+#middleRow {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+/* Leaderboard table */
+
+#metrics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+#metrics-table th {
+    padding: 0 12px 10px;
+    text-align: right;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-mute);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+#metrics-table th:first-child,
+#metrics-table td:first-child {
+    text-align: left;
+    padding-left: 0;
+}
+
+#metrics-table td {
+    padding: 12px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    border-bottom: 1px solid rgba(20, 23, 31, 0.045);
+}
+
+#metrics-table td:first-child {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+#metrics-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+#metrics-table tbody tr:hover {
+    background: rgba(91, 63, 224, 0.035);
+}
+
+#metrics-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.rank-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
+    border-radius: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: -5px;
+}
+
+.rank-1 { background: var(--indigo);  color: #fff; }
+.rank-2 { background: var(--coral);   color: #fff; }
+.rank-3 { background: var(--emerald); color: #fff; }
+.rank-n {
+    background: rgba(20, 23, 31, 0.05);
+    color: var(--ink-mute);
+}
+
+/* Top products list */
+
+#topProductsList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+#topProductsList li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(20, 23, 31, 0.045);
+}
+
+#topProductsList li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.product-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.product-sales {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-mute);
+}
+
+.product-revenue {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--emerald);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Charts row
+   -------------------------------------------------------------------------- */
+
+#graphs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+#month {
+    grid-column: 1 / -1;
+}
+
+#dayRev canvas,
+#daySales canvas {
+    width: 100% !important;
+    max-height: 260px;
+}
+
+/* --------------------------------------------------------------------------
+   Isometric 3D month-wise bars
+   -------------------------------------------------------------------------- */
+
+.bar3d-scene {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 46px;
+    min-height: 300px;
+    padding: 40px 20px 10px;
+    perspective: 1400px;
+    overflow-x: auto;
+}
+
+.bar3d-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.bar3d-value {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+.bar3d-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-mute);
+    white-space: nowrap;
+}
+
+/* Box geometry: width 46px, depth 40px, height --h (set inline by JS). */
+.bar3d {
+    --w: 46px;
+    --d: 40px;
+    position: relative;
+    width: var(--w);
+    height: var(--h, 60px);
+    transform-style: preserve-3d;
+    transform-origin: 50% 100%;
+    animation: bar-grow 0.9s var(--bar-delay, 0ms) cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+
+.bar3d .face {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    background: var(--bar-color, var(--indigo));
+}
+
+/* Each face is centred on the box origin, then pushed out to its own plane. */
+.bar3d .front {
+    width: var(--w);
+    height: 100%;
+    transform: translate(-50%, -50%) translateZ(calc(var(--d) / 2));
+}
+
+.bar3d .back {
+    width: var(--w);
+    height: 100%;
+    transform: translate(-50%, -50%) rotateY(180deg) translateZ(calc(var(--d) / 2));
+    filter: brightness(0.6);
+}
+
+.bar3d .right {
+    width: var(--d);
+    height: 100%;
+    transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--w) / 2));
+    filter: brightness(0.74);
+}
+
+.bar3d .left {
+    width: var(--d);
+    height: 100%;
+    transform: translate(-50%, -50%) rotateY(-90deg) translateZ(calc(var(--w) / 2));
+    filter: brightness(0.68);
+}
+
+.bar3d .top {
+    width: var(--w);
+    height: var(--d);
+    transform: translate(-50%, -50%) rotateX(90deg) translateZ(calc(var(--h, 60px) / 2));
+    filter: brightness(1.28);
+    border-radius: 2px;
+}
+
+.bar3d-col:hover .bar3d {
+    animation: none;
+    transform: rotateX(-18deg) rotateY(-32deg) translateY(-8px);
+    transition: transform 0.3s ease;
+}
+
+@keyframes bar-grow {
+    from { transform: rotateX(-18deg) rotateY(-32deg) scaleY(0.02); opacity: 0; }
+    to   { transform: rotateX(-18deg) rotateY(-32deg) scaleY(1);    opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   Empty states
+   -------------------------------------------------------------------------- */
+
+.empty-state {
+    display: block;
+    padding: 28px 12px;
+    text-align: center;
+    font-family: var(--font-sans) !important;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-mute) !important;
+}
+
+td.empty-state {
+    text-align: center !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1080px) {
+    #kpiCards { grid-template-columns: repeat(2, 1fr); }
+    #middleRow { grid-template-columns: 1fr; }
+    #graphs { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+    nav { padding: 14px 18px; }
+    main { padding: 20px 18px 44px; }
+    .status-bar { margin: 14px 18px 0; }
+    #kpiCards { grid-template-columns: 1fr; }
+    .kpi-count { font-size: 28px; }
+
+    /* Table scrolls sideways rather than squeezing the numbers. */
+    #employee { overflow-x: auto; }
+    #metrics-table { min-width: 520px; }
+
+    .bar3d-scene { gap: 34px; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .bar3d { transform: rotateX(-18deg) rotateY(-32deg); }
+}
